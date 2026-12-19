@@ -31,7 +31,9 @@ def warm_up() -> None:
 def extract_text(filename: str, data: bytes) -> str:
     if Path(filename).suffix.lower() == ".pdf":
         with pymupdf.open(stream=data, filetype="pdf") as doc:
-            return "\n".join(page.get_text() for page in doc)
+            # one blank line between text blocks, so chunk_text can split on paragraphs
+            return "\n\n".join(block[4].strip() for page in doc for block in page.get_text("blocks")
+                               if block[6] == 0 and block[4].strip())
     return data.decode("utf-8", errors="ignore")
 
 
@@ -80,12 +82,19 @@ def delete_document(doc_id: int) -> None:
     _collection().delete(where={"doc_id": doc_id})
 
 
-def search(query: str, k: int = 4) -> list[dict]:
+def search(query: str, k: int | None = None, min_score: float | None = None) -> list[dict]:
+    """Top passages for a query, best first, keeping only those at or above the confidence threshold.
+
+    score is cosine similarity (1 - cosine distance): 1 = same meaning, ~0 = unrelated.
+    """
+    k = k or settings.rag_top_k
+    min_score = settings.rag_min_score if min_score is None else min_score
     col = _collection()
-    if col.count() == 0:
+    if not query.strip() or col.count() == 0:
         return []
     res = col.query(query_embeddings=_model().encode([query]).tolist(), n_results=min(k, col.count()))
-    return [
+    results = [
         {"text": doc, "source": meta["filename"], "score": round(1 - dist, 3)}
         for doc, meta, dist in zip(res["documents"][0], res["metadatas"][0], res["distances"][0])
     ]
+    return [r for r in results if r["score"] >= min_score]

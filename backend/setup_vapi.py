@@ -17,10 +17,11 @@ def main():
     if not settings.vapi_api_key or not phone_id:
         sys.exit("Set VAPI_API_KEY and VAPI_PHONE_NUMBER_ID in .env (or pass the phone number id).")
 
-    # No assistantId on the number -> Vapi sends "assistant-request" to our server for every inbound call.
+    # No assistant, squad or workflow on the number -> Vapi sends "assistant-request" to our server for every
+    # inbound call, and the backend answers with an assistant that knows the caller's student records.
     resp = httpx.patch(
         f"{VAPI_URL}/phone-number/{phone_id}",
-        json={"assistantId": None, "server": _server()},
+        json={"assistantId": None, "squadId": None, "workflowId": None, "server": _server()},
         headers={"Authorization": f"Bearer {settings.vapi_api_key}"},
         timeout=30,
     )
@@ -32,6 +33,11 @@ def main():
     print(f"  server url   : {server.get('url')}")
     print(f"  secret header: {'set' if 'X-Vapi-Secret' in (server.get('headers') or {}) else 'MISSING'}")
     print(f"  assistantId  : {data.get('assistantId')}")
+    attached = [k for k in ("assistantId", "squadId", "workflowId") if data.get(k)]
+    if attached:
+        sys.exit(f"Still attached: {', '.join(attached)}. Remove it from the number in the Vapi dashboard, "
+                 "otherwise Vapi never sends assistant-request for inbound calls.")
+    print("OK: inbound calls will send assistant-request to the backend.")
 
 
 if __name__ == "__main__":

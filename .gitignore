@@ -3,6 +3,7 @@
 backend/.env
 backend/.venv/
 backend/chroma_data/
+backend/recordings/
 __pycache__/
 frontend/node_modules/
 frontend/dist/

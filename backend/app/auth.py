@@ -6,6 +6,7 @@ from datetime import datetime, timedelta, timezone
 import jwt
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from .config import settings
@@ -43,6 +44,27 @@ def current_teacher(
     except jwt.PyJWTError:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid or expired token")
     teacher = db.get(Teacher, int(payload["sub"]))
-    if not teacher:
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Unknown user")
+    if not teacher or not teacher.is_active:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Unknown or disabled user")
     return teacher
+
+
+def require_admin(teacher: Teacher = Depends(current_teacher)) -> Teacher:
+    if not teacher.is_admin:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Only administrators can do this")
+    return teacher
+
+
+def ensure_admin(db: Session) -> None:
+    """Make sure an administrator exists: promote ADMIN_EMAIL's account, or create it."""
+    if db.scalar(select(Teacher).where(Teacher.role == "admin").limit(1)):
+        return
+    admin = db.scalar(select(Teacher).where(Teacher.email == settings.admin_email))
+    if admin:
+        admin.role, admin.is_active = "admin", True
+        if not admin.staff_id and not db.scalar(select(Teacher).where(Teacher.staff_id == "admin")):
+            admin.staff_id = "admin"
+    else:
+        db.add(Teacher(name="Admin", email=settings.admin_email, staff_id="admin", role="admin",
+                       password_hash=hash_password(settings.admin_password)))
+    db.commit()

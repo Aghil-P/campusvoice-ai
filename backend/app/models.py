@@ -7,11 +7,41 @@ from .database import Base
 
 
 class Teacher(Base):
+    """A dashboard user. Admins manage everything; teachers see only the students of classes they tutor."""
+
     __tablename__ = "teachers"
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(String(100))
-    email: Mapped[str] = mapped_column(String(150), unique=True)
+    email: Mapped[str | None] = mapped_column(String(150), unique=True)
+    staff_id: Mapped[str | None] = mapped_column(String(30), unique=True)  # login ID, e.g. SNDP-T001
     password_hash: Mapped[str] = mapped_column(String(255))
+    role: Mapped[str] = mapped_column(String(10), default="teacher", server_default="teacher")  # "admin" | "teacher"
+    department: Mapped[str | None] = mapped_column(String(100))
+    designation: Mapped[str | None] = mapped_column(String(100))
+    phone: Mapped[str | None] = mapped_column(String(20))
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
+
+    classes: Mapped[list["ClassGroup"]] = relationship(back_populates="tutor", order_by="ClassGroup.name")
+
+    @property
+    def is_admin(self) -> bool:
+        return self.role == "admin"
+
+
+class ClassGroup(Base):
+    """A class (programme + semester batch), e.g. "BCA - Semester 5", with one class tutor."""
+
+    __tablename__ = "classes"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(100), unique=True)
+    programme: Mapped[str] = mapped_column(String(100))  # e.g. "BCA", "MSW"
+    department: Mapped[str] = mapped_column(String(100))
+    semester: Mapped[int] = mapped_column(Integer)
+    batch: Mapped[str | None] = mapped_column(String(20))  # e.g. "2024-28"
+    tutor_id: Mapped[int | None] = mapped_column(ForeignKey("teachers.id", ondelete="SET NULL"))
+
+    tutor: Mapped[Teacher | None] = relationship(back_populates="classes")
+    students: Mapped[list["Student"]] = relationship(back_populates="class_group")
 
 
 class Student(Base):
@@ -26,7 +56,9 @@ class Student(Base):
     parent_name: Mapped[str | None] = mapped_column(String(100))
     parent_phone: Mapped[str | None] = mapped_column(String(20))
     cgpa: Mapped[float | None] = mapped_column(Float)
+    class_id: Mapped[int | None] = mapped_column(ForeignKey("classes.id", ondelete="SET NULL"), index=True)
 
+    class_group: Mapped[ClassGroup | None] = relationship(back_populates="students")
     attendance: Mapped[list["Attendance"]] = relationship(back_populates="student", cascade="all, delete-orphan")
     fees: Mapped[list["Fee"]] = relationship(back_populates="student", cascade="all, delete-orphan")
     calls: Mapped[list["Call"]] = relationship(back_populates="student", cascade="all, delete-orphan")
@@ -94,6 +126,7 @@ class Campaign(Base):
     message: Mapped[str | None] = mapped_column(Text)  # extra info the assistant should convey
     target: Mapped[str] = mapped_column(String(10), default="parent")
     rule_id: Mapped[int | None] = mapped_column(ForeignKey("automation_rules.id", ondelete="SET NULL"))
+    created_by_id: Mapped[int | None] = mapped_column(ForeignKey("teachers.id", ondelete="SET NULL"))
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
 
     calls: Mapped[list["Call"]] = relationship(back_populates="campaign")
@@ -116,6 +149,7 @@ class Call(Base):
     duration_seconds: Mapped[int | None] = mapped_column(Integer)
     transcript: Mapped[str | None] = mapped_column(Text)
     summary: Mapped[str | None] = mapped_column(Text)
+    recording_path: Mapped[str | None] = mapped_column(String(255))  # file name in settings.recordings_dir
     error: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
     ended_at: Mapped[datetime | None] = mapped_column(DateTime)

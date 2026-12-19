@@ -5,10 +5,10 @@ from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from ..auth import current_teacher
+from ..auth import current_teacher, require_admin
 from ..database import get_db
 from ..models import KnowledgeDocument
-from ..services import rag
+from ..services import kb_answer, rag
 
 router = APIRouter(prefix="/knowledge", tags=["knowledge"], dependencies=[Depends(current_teacher)])
 
@@ -28,7 +28,7 @@ def list_documents(db: Session = Depends(get_db)):
     return [_doc_out(d) for d in db.scalars(select(KnowledgeDocument).order_by(KnowledgeDocument.uploaded_at.desc()))]
 
 
-@router.post("")
+@router.post("", dependencies=[Depends(require_admin)])
 def upload_document(file: UploadFile = File(...), db: Session = Depends(get_db)):
     if Path(file.filename).suffix.lower() not in ALLOWED:
         raise HTTPException(400, "Only PDF, TXT and MD files are supported")
@@ -44,7 +44,7 @@ def upload_document(file: UploadFile = File(...), db: Session = Depends(get_db))
     return _doc_out(doc)
 
 
-@router.delete("/{doc_id}")
+@router.delete("/{doc_id}", dependencies=[Depends(require_admin)])
 def delete_document(doc_id: int, db: Session = Depends(get_db)):
     doc = db.get(KnowledgeDocument, doc_id)
     if not doc:
@@ -57,5 +57,5 @@ def delete_document(doc_id: int, db: Session = Depends(get_db)):
 
 @router.post("/search")
 def search(body: SearchIn):
-    """Try out what the voice assistant would retrieve for a question."""
-    return rag.search(body.query)
+    """Try a question: a short answer (only if a passage clears the confidence threshold) plus its sources."""
+    return kb_answer.answer_question(body.query)

@@ -1,68 +1,67 @@
 # CampusVoice AI
 
-AI voice assistant that calls students/parents about attendance, fees and college updates.
+An AI voice assistant for colleges. It phones students and parents about **attendance**, **fees** and **college updates**, answers their calls, and shows every call (transcript, recording and AI summary) on a teacher dashboard.
 
-- **backend/**: FastAPI, PostgreSQL (SQLAlchemy), Vapi (voice), Claude (call summaries), ChromaDB + Sentence Transformers (RAG)
-- **frontend/**: React (Vite) teacher dashboard
+> New to this project? Read the full beginner guide: **[docs/CampusVoice_AI_Student_Guide.pdf](docs/CampusVoice_AI_Student_Guide.pdf)**. It covers the architecture diagrams, how each part works, step-by-step setup, troubleshooting and viva questions.
+
+## What it uses
+
+| Part | Technology |
+|------|------------|
+| Dashboard (frontend) | React + Vite + Tailwind |
+| Server (backend) | Python + FastAPI |
+| Database | PostgreSQL (runs in Docker) |
+| Phone calls + voice AI | Vapi (with a Twilio phone number) |
+| Call summaries | Claude (Anthropic API) |
+| Answers from college documents | ChromaDB + Sentence Transformers (RAG) |
 
 ## How it works
 
-1. A teacher starts a call (student page), a campaign (select students → *Call selected*), or an automation rule fires (daily, or *Run now*).
-2. The backend creates `calls` rows and dials each one via Vapi's `POST /call`, with an inline assistant config built for that student and reason.
-3. During the call, Vapi's LLM (Claude, via Vapi) calls the backend tools at `POST /vapi/webhook`:
-   - `get_student_profile`, `get_attendance`, `get_fee_status`: the student is resolved from the Vapi call id, so the assistant can only see the student being called.
-   - `search_college_info`: RAG search over the uploaded documents in ChromaDB.
-4. Vapi sends `status-update` and `end-of-call-report` to the same webhook. The backend stores the status, duration and transcript, then generates a summary with Claude (`claude-opus-5-5`).
+1. A teacher clicks **Call** (or an automation rule runs every morning).
+2. The backend asks **Vapi** to phone the parent or student.
+3. During the call, the AI fetches real attendance and fee data from the backend.
+4. When the call ends, the backend saves the transcript and recording, and **Claude** writes a short summary.
 
-Every webhook/tool request must carry the `X-Vapi-Secret` header. It is set in the assistant config the backend sends.
+## Install first
 
-## Setup
+- [Git](https://git-scm.com)
+- [Python 3.11+](https://www.python.org/downloads/) (tick "Add python.exe to PATH")
+- [Node.js LTS](https://nodejs.org)
+- [Docker Desktop](https://www.docker.com/products/docker-desktop/)
+- [ngrok](https://ngrok.com) (only for real phone calls)
 
-### 1. PostgreSQL
+## Run it
 
-Run it in Docker from the project root:
+**1. Get the code and settings**
 
 ```bash
-docker compose up -d      # start (data persists in the "pgdata" volume)
-docker compose down       # stop
-docker compose down -v    # stop and DELETE all data
+git clone https://github.com/Aghil-P/campusvoice-ai.git
+cd campusvoice-ai
+copy .env.example .env        # macOS/Linux: cp .env.example .env
 ```
 
-This matches the default `DATABASE_URL` in `.env.example`. Tables are created automatically when the backend first starts.
+Open `.env` and set at least `JWT_SECRET`, `ADMIN_PASSWORD` and `VAPI_WEBHOOK_SECRET` (any long random text).
 
-### 2. Backend
+**2. Start the database** (Docker Desktop must be running)
 
 ```bash
-copy .env.example .env          # in the project root; then fill in the values
+docker compose up -d
+```
+
+**3. Start the backend** (terminal 1)
+
+```bash
 cd backend
 python -m venv .venv
-.venv\Scripts\activate          # Windows
+.venv\Scripts\activate        # macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
-python seed.py                  # optional: sample students, rules and policy document
+python seed.py                # adds demo data
 uvicorn app.main:app --reload
 ```
 
-API docs: http://localhost:8000/docs
+Check it at http://localhost:8000/docs
 
-The first RAG use downloads the `all-MiniLM-L6-v2` embedding model (~90 MB).
-
-### 3. Expose the backend to Vapi
-
-Vapi must reach `/vapi/webhook` over the internet. For local development:
-
-```bash
-ngrok http 8000
-```
-
-Put the https URL in `PUBLIC_BASE_URL` in `.env` and restart the backend.
-
-### Vapi dashboard
-
-1. **API key:** copy your *private* key into `VAPI_API_KEY`.
-2. **Phone number:** free Vapi numbers are US-only and inbound-only, so they can't place these calls. Import an outbound-capable number (e.g. Twilio with international calling to India enabled) under *Phone Numbers → Import*, then copy its ID into `VAPI_PHONE_NUMBER_ID`.
-3. **Assistant (optional):** with `VAPI_ASSISTANT_ID` set, the saved assistant's voice and transcriber are used. The backend overrides its model, prompt, tools, greeting and server URL on every call, so you don't need to configure those in the dashboard. Without it, the backend sends a complete inline assistant.
-
-### 4. Frontend
+**4. Start the frontend** (terminal 2)
 
 ```bash
 cd frontend
@@ -71,10 +70,32 @@ npm run dev
 ```
 
 Open http://localhost:5173 and log in with `ADMIN_EMAIL` / `ADMIN_PASSWORD` from `.env`.
+Demo teacher: `SNDP-T001` / `teacher123`.
 
-## Configuration notes
+## Making real phone calls (optional)
 
-- **Phone numbers** must be in E.164 format (e.g. `+919876543210`). The seed data uses a placeholder, `+910000000000`; edit students to put in real numbers before testing calls.
-- **Voice LLM** (`VAPI_LLM_MODEL`) must be a Claude model that Vapi supports (e.g. `claude-sonnet-5`, `claude-haiku-5-5` for lower latency).
-- **Summary model** (`SUMMARY_MODEL`) is called directly through the Anthropic SDK. It runs with low effort and server-side refusal fallback enabled.
-- **Automation rules** run daily at `RULES_CRON_HOUR`. A student already called for the same reason within `RULE_COOLDOWN_DAYS` is skipped. The seeded rules start disabled.
+1. Put your keys in `.env`: `VAPI_API_KEY`, `VAPI_PHONE_NUMBER_ID` (a Twilio number imported into Vapi) and `ANTHROPIC_API_KEY`.
+2. Run `ngrok http 8000` and copy the https URL into `PUBLIC_BASE_URL` in `.env`.
+3. Restart the backend, then run `python setup_vapi.py` inside `backend/`.
+4. Put your own phone number on a student and click **Call**.
+
+Phone numbers must look like `+919876543210`. The demo data uses fake numbers on purpose.
+
+## Project folders
+
+```
+backend/    Python API, Vapi webhook, AI services, seed.py
+frontend/   React dashboard
+docs/       Student guide (PDF)
+```
+
+## Common problems
+
+- **Database connection error:** start Docker Desktop, then run `docker compose up -d`.
+- **Script activation blocked on Windows:** run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
+- **Call status never updates:** ngrok isn't running, or `PUBLIC_BASE_URL` doesn't match the ngrok URL.
+- **No call summary:** `ANTHROPIC_API_KEY` is missing or the account has no credit.
+
+More fixes are in the [student guide](docs/CampusVoice_AI_Student_Guide.pdf).
+
+> Never commit your `.env` file. It contains your secret API keys.

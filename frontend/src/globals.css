@@ -1,0 +1,290 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+/* ==========================================================================
+   CampusVoice AI design tokens
+   Light = "Light premium" (pastel mesh, white glass)
+   Dark  = "Dark glass" (deep navy aurora, frosted glass)
+   ========================================================================== */
+:root {
+  --radius: 0.875rem;
+
+  --background: #f4f5fc;
+  --foreground: #0f1222;
+  --card: rgb(255 255 255 / 0.72);
+  --card-foreground: #0f1222;
+  --popover: rgb(255 255 255 / 0.96);
+  --popover-foreground: #0f1222;
+  --primary: #7c5cff;
+  --primary-foreground: #ffffff;
+  --secondary: #eef0f8;
+  --secondary-foreground: #1d2136;
+  --muted: #eef0f8;
+  --muted-foreground: #646a8a;
+  --accent: rgb(124 92 255 / 0.09);
+  --accent-foreground: #3d2bb0;
+  --destructive: #e11d48;
+  --border: rgb(15 18 34 / 0.08);
+  --input: rgb(15 18 34 / 0.12);
+  --ring: #8b5cf6;
+
+  --chart-1: #7c5cff;
+  --chart-2: #22d3ee;
+  --chart-3: #10b981;
+  --chart-4: #f59e0b;
+  --chart-5: #f43f5e;
+
+  --sidebar: rgb(255 255 255 / 0.62);
+  --sidebar-foreground: #2b3047;
+  --sidebar-primary: #7c5cff;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: rgb(124 92 255 / 0.08);
+  --sidebar-accent-foreground: #1d1a4a;
+  --sidebar-border: rgb(15 18 34 / 0.07);
+  --sidebar-ring: #8b5cf6;
+
+  /* Brand + atmosphere */
+  --brand-grad: linear-gradient(135deg, #8b5cf6 0%, #6366f1 45%, #22d3ee 100%);
+  --brand-grad-soft: linear-gradient(135deg, rgb(139 92 246 / 0.14), rgb(34 211 238 / 0.14));
+  --text-grad: linear-gradient(120deg, #7c3aed 0%, #4f46e5 45%, #0891b2 100%);
+  --aurora-1: #c4b5fd;
+  --aurora-2: #a5f3fc;
+  --aurora-3: #fbcfe8;
+  --aurora-opacity: 0.55;
+  --grid-line: rgb(15 18 34 / 0.05);
+  --noise-opacity: 0.035;
+  --vignette: radial-gradient(ellipse at 50% 0%, transparent 40%, rgb(244 245 252 / 0.7) 100%);
+  --shadow-card: 0 1px 2px rgb(15 18 34 / 0.04), 0 12px 32px -12px rgb(40 30 120 / 0.14);
+  --shadow-card-hover: 0 1px 2px rgb(15 18 34 / 0.04), 0 28px 56px -20px rgb(80 50 200 / 0.3);
+  --shadow-glow: 0 8px 24px -8px rgb(99 102 241 / 0.6), inset 0 1px 0 rgb(255 255 255 / 0.25);
+  --highlight: inset 0 1px 0 rgb(255 255 255 / 0.9);
+  --table-head: rgb(15 18 34 / 0.025);
+  --row-hover: rgb(124 92 255 / 0.045);
+}
+
+.dark {
+  --background: #07081a;
+  --foreground: #eceefe;
+  --card: rgb(255 255 255 / 0.045);
+  --card-foreground: #eceefe;
+  --popover: rgb(17 19 43 / 0.96);
+  --popover-foreground: #eceefe;
+  --primary: #8b5cf6;
+  --primary-foreground: #ffffff;
+  --secondary: rgb(255 255 255 / 0.07);
+  --secondary-foreground: #eceefe;
+  --muted: rgb(255 255 255 / 0.06);
+  --muted-foreground: #9ba1c6;
+  --accent: rgb(139 92 246 / 0.16);
+  --accent-foreground: #ede9fe;
+  --destructive: #f43f5e;
+  --border: rgb(255 255 255 / 0.09);
+  --input: rgb(255 255 255 / 0.12);
+  --ring: #a78bfa;
+
+  --sidebar: rgb(12 13 34 / 0.55);
+  --sidebar-foreground: rgb(236 238 254 / 0.72);
+  --sidebar-primary: #8b5cf6;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: rgb(255 255 255 / 0.06);
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: rgb(255 255 255 / 0.08);
+  --sidebar-ring: #a78bfa;
+
+  --text-grad: linear-gradient(120deg, #c4b5fd 0%, #818cf8 45%, #67e8f9 100%);
+  --aurora-1: #6d28d9;
+  --aurora-2: #1d4ed8;
+  --aurora-3: #0891b2;
+  --aurora-opacity: 0.5;
+  --grid-line: rgb(255 255 255 / 0.045);
+  --noise-opacity: 0.06;
+  --vignette: radial-gradient(ellipse at 50% 0%, transparent 35%, rgb(7 8 26 / 0.85) 100%);
+  --shadow-card: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 20px 50px -24px rgb(0 0 0 / 0.7);
+  --shadow-card-hover: 0 1px 0 rgb(255 255 255 / 0.06) inset, 0 30px 70px -24px rgb(124 92 255 / 0.45);
+  --shadow-glow: 0 10px 30px -8px rgb(124 92 255 / 0.75), inset 0 1px 0 rgb(255 255 255 / 0.22);
+  --highlight: inset 0 1px 0 rgb(255 255 255 / 0.07);
+  --table-head: rgb(255 255 255 / 0.025);
+  --row-hover: rgb(139 92 246 / 0.07);
+}
+
+@theme inline {
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+
+  --animate-rise: rise 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-drift: drift 22s ease-in-out infinite alternate;
+  --animate-bar: bar 1.1s cubic-bezier(0.2, 0.8, 0.2, 1) infinite alternate;
+  --animate-ripple: ripple 3.6s ease-out infinite;
+  --animate-float: float 6s ease-in-out infinite;
+  --animate-ping-soft: ping-soft 1.4s infinite;
+  --animate-shake: shake 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-shimmer: shimmer 8s linear infinite;
+}
+
+/* ---------- Brand utilities ---------- */
+@utility bg-brand {
+  background-image: var(--brand-grad);
+}
+@utility bg-brand-soft {
+  background-image: var(--brand-grad-soft);
+}
+@utility text-gradient {
+  background-image: var(--text-grad);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+@utility glass {
+  background-color: var(--card);
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  box-shadow: var(--highlight), var(--shadow-card);
+}
+@utility shadow-glow {
+  box-shadow: var(--shadow-glow);
+}
+@utility shadow-card {
+  box-shadow: var(--highlight), var(--shadow-card);
+}
+@utility shadow-card-hover {
+  box-shadow: var(--highlight), var(--shadow-card-hover);
+}
+/* Hairline gradient border painted with a mask, so it works over glass. */
+@utility border-gradient {
+  position: relative;
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1px;
+    background: linear-gradient(135deg, rgb(139 92 246 / 0.55), rgb(99 102 241 / 0.1) 40%, rgb(34 211 238 / 0.45));
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    pointer-events: none;
+  }
+}
+
+/* ---------- Keyframes ---------- */
+@keyframes rise {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes drift {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(60px, 40px, 0) scale(1.12); }
+  100% { transform: translate3d(-40px, 80px, 0) scale(0.95); }
+}
+@keyframes bar {
+  from { transform: scaleY(0.55); }
+  to { transform: scaleY(1.15); }
+}
+@keyframes ripple {
+  from { transform: scale(0.55); opacity: 1; }
+  to { transform: scale(1.35); opacity: 0; }
+}
+@keyframes float {
+  50% { transform: translateY(-10px); }
+}
+@keyframes ping-soft {
+  0% { box-shadow: 0 0 0 0 currentColor; }
+  70% { box-shadow: 0 0 0 6px transparent; }
+  100% { box-shadow: 0 0 0 0 transparent; }
+}
+@keyframes shake {
+  25% { transform: translateX(-5px); }
+  75% { transform: translateX(5px); }
+}
+@keyframes shimmer {
+  to { background-position: 200% center; }
+}
+
+/* ---------- Base ---------- */
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    color-scheme: light;
+  }
+  html.dark {
+    color-scheme: dark;
+  }
+  body {
+    @apply bg-background font-sans text-foreground;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  ::selection {
+    background: rgb(124 92 255 / 0.28);
+  }
+  a {
+    @apply transition-colors;
+  }
+  /* Slim, theme-aware scrollbars */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(124 92 255 / 0.35) transparent;
+  }
+  input:-webkit-autofill {
+    -webkit-text-fill-color: var(--foreground);
+    caret-color: var(--foreground);
+    transition: background-color 9999s;
+  }
+}
+
+/* The sidebar is glass over the aurora. */
+[data-slot="sidebar-inner"] {
+  backdrop-filter: blur(24px) saturate(160%);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

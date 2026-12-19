@@ -5,14 +5,14 @@ from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from ..auth import current_teacher
+from ..auth import require_admin
 from ..database import get_db
 from ..models import AutomationRule
 from ..serializers import campaign_info, student_summary
 from ..services.calling import place_calls
 from ..services.rules import matching_students, run_rule
 
-router = APIRouter(prefix="/rules", tags=["automation"], dependencies=[Depends(current_teacher)])
+router = APIRouter(prefix="/rules", tags=["automation"], dependencies=[Depends(require_admin)])
 
 
 class RuleIn(BaseModel):

@@ -1,46 +1,64 @@
 import { Link } from "react-router-dom";
 import { api } from "../api";
-import { ErrorText, REASONS, StatusBadge, formatDate, useFetch } from "../components";
+import { Empty, ErrorText, Loading, PageHeader, Panel, REASONS, StatusBadge, formatDate, linkCls, useFetch } from "../components";
+import { Icon } from "../icons";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Progress as ProgressBar } from "@/components/ui/progress";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { cn } from "@/lib/utils";
 
 export default function Campaigns() {
   const { data, error } = useFetch(() => api.get("/campaigns"), [], 8000);
   return (
     <>
-      <div className="page-head">
-        <h1>Campaigns</h1>
-        <p className="muted">Start a new campaign by selecting students on the Students page.</p>
-      </div>
+      <PageHeader
+        title="Campaigns"
+        description="Start a new campaign by selecting students on the Students page."
+        actions={<Button asChild variant="outline"><Link to="/students"><Icon name="plus" size={16} /> New campaign</Link></Button>}
+      />
       <ErrorText error={error} />
-      <div className="card">
-        <table>
-          <thead><tr><th>Name</th><th>Reason</th><th>To</th><th>Created</th><th>Progress</th><th>Status</th></tr></thead>
-          <tbody>
-            {data?.map((c) => (
-              <tr key={c.id}>
-                <td><Link to={`/campaigns/${c.id}`}>{c.name}</Link>{c.rule_id && <span className="muted small"> (automated)</span>}</td>
-                <td>{REASONS[c.reason] || c.reason}</td>
-                <td>{c.target}</td>
-                <td>{formatDate(c.created_at)}</td>
-                <td><Progress counts={c.status_counts} total={c.total_calls} /></td>
-                <td><StatusBadge status={c.status} /></td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        {data?.length === 0 && <p className="muted">No campaigns yet.</p>}
-      </div>
+      <Panel contentClassName="px-3 sm:px-4">
+        {!data ? <Loading label="Loading campaigns" /> : (
+          <Table>
+            <TableHeader>
+              <TableRow className="hover:bg-transparent">
+                <TableHead>Name</TableHead><TableHead>Reason</TableHead><TableHead>To</TableHead>
+                <TableHead>Created</TableHead><TableHead>Progress</TableHead><TableHead>Status</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {data.map((c) => (
+                <TableRow key={c.id}>
+                  <TableCell>
+                    <Link className={linkCls} to={`/campaigns/${c.id}`}>{c.name}</Link>
+                    {c.rule_id && <Badge variant="outline" className="ml-2 gap-1 border-violet-500/25 bg-violet-500/10 text-violet-700 dark:text-violet-300"><Icon name="bolt" size={11} /> Automated</Badge>}
+                  </TableCell>
+                  <TableCell>{REASONS[c.reason] || c.reason}</TableCell>
+                  <TableCell className="capitalize">{c.target}</TableCell>
+                  <TableCell className="text-muted-foreground">{formatDate(c.created_at)}</TableCell>
+                  <TableCell><Progress counts={c.status_counts} total={c.total_calls} /></TableCell>
+                  <TableCell><StatusBadge status={c.status} /></TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        )}
+        {data?.length === 0 && <Empty icon="campaign">No campaigns yet. Select students on the Students page to start one.</Empty>}
+      </Panel>
     </>
   );
 }
 
-export function Progress({ counts, total }) {
+export function Progress({ counts, total, className }) {
   const done = (counts.ended || 0) + (counts.failed || 0);
+  const pct = total ? (done * 100) / total : 0;
   return (
-    <div>
-      <div className="progress"><div style={{ width: total ? `${(done * 100) / total}%` : 0 }} /></div>
-      <div className="muted small">
-        {done}/{total} done
-        {counts.failed ? ` · ${counts.failed} failed` : ""}
+    <div className={cn("w-40", className)}>
+      <ProgressBar value={pct} className="mb-1.5 h-2" />
+      <div className="text-xs text-muted-foreground tabular-nums">
+        <span className="font-semibold text-foreground">{done}/{total}</span> done
+        {counts.failed ? <span className="text-rose-600 dark:text-rose-400"> · {counts.failed} failed</span> : ""}
       </div>
     </div>
   );
